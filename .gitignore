@@ -1,0 +1,16 @@
+# Dependencies (The heaviest folder)
+node_modules/
+dist/
+dist-ssr/
+*.local
+
+# Firebase & Secrets
+.env
+.env.local
+# This is the separate file you mentioned
+firebase_conf.js 
+
+# TypeScript & IDE
+*.tsbuildinfo
+.vscode/
+.idea/
