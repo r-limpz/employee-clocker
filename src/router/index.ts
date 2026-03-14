@@ -1,5 +1,4 @@
 import { createRouter, createWebHistory } from 'vue-router';
-// Import everything from auth.ts now
 import { getCurrentUser, isUserWhitelisted } from '../firebase/auth';
 
 const routes = [
@@ -29,22 +28,28 @@ router.beforeEach(async (to, from, next) => {
 
   if (requiresAuth) {
     if (!user) {
+      // User is not logged into Firebase at all
       next({ name: 'Login' });
     } else {
-      // Use the function imported from auth.ts
+      // User is logged into Firebase, now check the Firestore bouncer
       const allowed = await isUserWhitelisted(user.email);
       if (allowed) {
         next();
       } else {
+        // If not allowed, we MUST stay on Login or go to an error page.
+        // We don't use alert() here because it blocks the redirect thread.
         next({ name: 'Login' });
-        // Optional: you can remove this alert if your Login page 
-        // already shows an "Access Denied" message
-        alert("Access Denied: Your email is not authorized.");
       }
     }
   } else if (requiresGuest && user) {
-    // If they are already logged in, don't let them see the login page
-    next({ name: 'Dashboard' });
+    // If they are already logged in AND whitelisted, send to dashboard
+    const allowed = await isUserWhitelisted(user.email);
+    if (allowed) {
+      next({ name: 'Dashboard' });
+    } else {
+      // If they are logged in but NOT whitelisted, let them see the Login error
+      next();
+    }
   } else {
     next();
   }
