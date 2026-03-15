@@ -9,9 +9,8 @@ import {
 import { auth, googleProvider } from "./firebase.config";
 import { checkWhitelist } from "./whitelist.service";
 
-/**
- * Common logic to verify user whitelist status after any login method.
- */
+export { auth };
+
 const validateUserSession = async (user: User): Promise<User> => {
   const isAllowed = await checkWhitelist(user.email);
   
