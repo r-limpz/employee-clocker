@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import Button from '../components/Button.vue'
 import Clock from '../components/Clock.vue';
@@ -13,20 +13,16 @@ const loading = ref(false);
 const handleLogin = async () => {
   error.value = null;
   loading.value = true;
-
+  
   try {
     const user = await loginWithGoogle();
-
-    if (user) {
-      router.replace('/dashboard');
-    }
+    if (user) router.replace('/dashboard');
   } catch (err: any) {
-    if (err.code === 'auth/cancelled-by-user') {
-      error.value = "Login window was closed before finishing.";
-    }
-    // This matches the "Your email is not authorized" error we throw in auth.ts
-    else if (err.message?.includes("not authorized") || err.code === 'unauthorized') {
-      error.value = "Access restricted. Please ensure your account has been registered by an administrator.";
+    if (err.message?.includes("not authorized")) {
+      error.value = "Access restricted. Please ensure your account is registered.";
+    } else {
+      error.value = "";
+      console.error("Login error: ", err);
     }
   } finally {
     loading.value = false;
@@ -35,24 +31,23 @@ const handleLogin = async () => {
 </script>
 
 <template>
-  <div class="login-container">
-    <div class="login-card position-absolute top-50 start-50 translate-middle rounded-4 row align-items-center card p-5 text-center" >
-      <h1 class="w-full text-center text-white">Clocked it in!</h1>
-      <div class="my-5">
-        <Clock class="text-white"/>
+  <div class="login-container d-flex align-items-center justify-content-center p-3">
+    <div class="login-card rounded-4 card p-4 p-md-5 text-center w-100" style="max-width: 500px;">
+      <h1 class="text-white h2">Clocked it in!</h1>
+      
+      <div class="my-4 my-md-5">
+        <Clock class="text-white clock-display"/>
         <Date class="text-white"/>
       </div>
-      <div class="button-container d-flex justify-content-center">
-        <Button :onClick="handleLogin" class="btn-md">
-          <span class="google-icon">
-            <i class="bi bi-google"></i>
-          </span>
-          <span>
-            Sign in with Google
-          </span>
+
+      <div class="d-flex justify-content-center">
+        <Button :onClick="handleLogin" class="custom-google-btn">
+          <span class="me-2"><i class="bi bi-google"></i></span>
+          <span>Sign in with Google</span>
         </Button>
       </div>
-      <p v-if="error" class="err text-warning">{{ error }}</p>
+      
+      <p v-if="error" class="err text-warning mt-3 mb-0">{{ error }}</p>
     </div>
   </div>
 </template>
@@ -63,10 +58,11 @@ const handleLogin = async () => {
 .login-container {
   min-height: 100vh;
   width: 100%;
-  background: linear-gradient(rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.4)), url("/assets/bg-purple.png") no-repeat fixed center / cover;
+  background: linear-gradient(rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.4)), 
+              url("/assets/bg-purple.png") no-repeat fixed center / cover;
 }
+
 .login-card {
-  width: 500px;
   background: rgba(255, 255, 255, 0.15); 
   backdrop-filter: blur(12px); 
   -webkit-backdrop-filter: blur(12px); 
@@ -77,6 +73,21 @@ const handleLogin = async () => {
 .clock-display {
   font-family: "JetBrains Mono", monospace !important;
   font-size: 5.5rem;
-  line-height: 1; /* Prevents awkward spacing above/below large text */
+  line-height: 1;
+}
+
+.custom-google-btn {
+  width: 240px !important;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+}
+
+@media (max-width: 576px) {
+  .clock-display {
+    font-size: 3.5rem;
+  }
 }
 </style>

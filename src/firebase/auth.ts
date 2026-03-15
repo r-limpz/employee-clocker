@@ -2,63 +2,70 @@ import {
   signInWithPopup, 
   signOut, 
   onAuthStateChanged, 
+  GoogleAuthProvider,
+  signInWithCredential,
   type User 
 } from "firebase/auth";
-import { doc, getDoc } from "firebase/firestore";
-import { auth, db, googleProvider } from "./config";
+import { doc, getDoc, getFirestore } from "firebase/firestore";
+import { auth } from "./config"; 
 
-/**
- * Checks if a user's email exists as a Document ID in the 'whitelist' collection
- */
+const db = getFirestore();
+const googleProvider = new GoogleAuthProvider();
+
+// 1. Whitelist Check Logic
 export const isUserWhitelisted = async (email: string | null): Promise<boolean> => {
   if (!email) return false;
-  
   try {
-    // in auth.ts
     const docRef = doc(db, "whitelist", email.toLowerCase());
     const docSnap = await getDoc(docRef);
     return docSnap.exists();
   } catch (error) {
+    console.error("Whitelist check failed:", error);
     return false;
   }
 };
 
-/**
- * Initiates Google Login and provides detailed debugging if it fails
- */
+// 2. Main Login (Button Click)
 export const loginWithGoogle = async (): Promise<User | null> => {
   try {
     const result = await signInWithPopup(auth, googleProvider);
-
-    const allowed = await isUserWhitelisted(result.user.email);
-
-    if (!allowed) {
-      await logoutUser();
-      throw new Error("Your email is not authorized.");
-    }
-
-    return result.user;
+    return await handleAuthLogic(result.user);
   } catch (error: any) {
-    throw error; 
+    throw error;
   }
 };
 
-export const logoutUser = async (): Promise<void> => {
+// 3. Modern "One Tap" Login
+export const loginWithOneTapCredential = async (response: any): Promise<User | null> => {
   try {
-    await signOut(auth);
-  } catch (error) {
+    const credential = GoogleAuthProvider.credential(response.credential);
+    const result = await signInWithCredential(auth, credential);
+    return await handleAuthLogic(result.user);
+  } catch (error: any) {
+    throw error;
   }
+};
+
+// Internal Helper to verify user and kick them out if not allowed
+const handleAuthLogic = async (user: User): Promise<User | null> => {
+  const allowed = await isUserWhitelisted(user.email);
+  if (!allowed) {
+    await logoutUser();
+    throw new Error("not authorized");
+  }
+  return user;
+};
+
+export const logoutUser = async (): Promise<void> => {
+  await signOut(auth);
 };
 
 export const getCurrentUser = (): Promise<User | null> => {
   return new Promise((resolve, reject) => {
-    const removeListener = onAuthStateChanged(
-      auth,
-      (user) => {
-        removeListener();
-        resolve(user);
-      },
-      reject
-    );
+    const removeListener = onAuthStateChanged(auth, (user) => {
+      removeListener();
+      resolve(user);
+    }, reject);
   });
 };
+
