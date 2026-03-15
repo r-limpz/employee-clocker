@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { auth } from '../firebase/config';
+import { auth } from '../services/config';
 import { signOut } from 'firebase/auth';
 import { useRouter } from 'vue-router';
 

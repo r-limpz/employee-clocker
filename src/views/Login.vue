@@ -1,93 +1,128 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
+import { ref } from 'vue';
 import { useRouter } from 'vue-router';
-import Button from '../components/Button.vue'
+import Button from '../components/Button.vue';
 import Clock from '../components/Clock.vue';
-import Date from '../components/Date.vue';
-import { loginWithGoogle } from '../firebase/auth';
+import DateDisplay from '../components/Date.vue'; // Renamed from 'Date' to avoid conflict with JS Date
+import { loginWithGoogle } from '../services/auth.service';
 
 const router = useRouter();
-const error = ref<string | null>(null);
-const loading = ref(false);
+const errorMessage = ref<string | null | undefined>(null);
+const isLoading = ref(false);
+
+// Map technical errors to user-friendly messages
+const ERROR_MAP: Record<string, string> = {
+  'UNAUTHORIZED_EMAIL': 'Access restricted. Please ensure your account is whitelisted.',
+  'auth/popup-closed-by-user': 'Login cancelled. Please try again.',
+  'default': 'An unexpected error occurred. Please try again later.'
+};
 
 const handleLogin = async () => {
-  error.value = null;
-  loading.value = true;
+  if (isLoading.value) return;
+
+  errorMessage.value = null;
+  isLoading.value = true;
   
   try {
     const user = await loginWithGoogle();
-    if (user) router.replace('/dashboard');
-  } catch (err: any) {
-    if (err.message?.includes("not authorized")) {
-      error.value = "Access restricted. Please ensure your account is registered.";
-    } else {
-      error.value = "";
-      console.error("Login error: ", err);
+    if (user) {
+      await router.replace('/dashboard');
     }
+  } catch (err: any) {
+    // Check for our custom error code or Firebase error codes
+    const code = err.message || err.code;
+    errorMessage.value = ERROR_MAP[code] || ERROR_MAP.default;
+    
+    if (code === 'default') console.error("Login Critical Error: ", err);
   } finally {
-    loading.value = false;
+    isLoading.value = false;
   }
 };
 </script>
 
 <template>
-  <div class="login-container d-flex align-items-center justify-content-center p-3">
-    <div class="login-card rounded-4 card p-4 p-md-5 text-center w-100" style="max-width: 500px;">
-      <h1 class="text-white h2">Clocked it in!</h1>
+  <main class="login-wrapper d-flex align-items-center justify-content-center p-3">
+    <section class="login-card rounded-4 p-4 p-md-5 text-center w-100">
+      <h1 class="text-white h2 fw-bold mb-0">Clocked it in!</h1>
       
-      <div class="my-4 my-md-5">
-        <Clock class="text-white clock-display"/>
-        <Date class="text-white"/>
+      <div class="display-area my-5">
+        <Clock class="text-white clock-font"/>
+        <DateDisplay class="text-white-50 mt-2"/>
       </div>
 
-      <div class="d-flex justify-content-center">
-        <Button :onClick="handleLogin" class="custom-google-btn">
-          <span class="me-2"><i class="bi bi-google"></i></span>
-          <span>Sign in with Google</span>
+      <div class="d-flex flex-column align-items-center gap-3">
+        <Button 
+          :onClick="handleLogin" 
+          :disabled="isLoading"
+          class="custom-google-btn"
+        >
+          <template v-if="isLoading">
+            <span class="spinner-border spinner-border-sm me-2" role="status"></span>
+            <span>Signing in...</span>
+          </template>
+          <template v-else>
+            <i class="bi bi-google me-2"></i>
+            <span>Sign in with Google</span>
+          </template>
         </Button>
+
+        <Transition name="fade">
+          <p v-if="errorMessage" class="error-text text-warning small mb-0">
+            {{ errorMessage }}
+          </p>
+        </Transition>
       </div>
-      
-      <p v-if="error" class="err text-warning mt-3 mb-0">{{ error }}</p>
-    </div>
-  </div>
+    </section>
+  </main>
 </template>
 
 <style scoped>
 @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@100..800&display=swap');
 
-.login-container {
+.login-wrapper {
   min-height: 100vh;
-  width: 100%;
-  background: linear-gradient(rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.4)), 
-              url("/assets/bg-purple.png") no-repeat fixed center / cover;
+  background: 
+    linear-gradient(rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.5)), 
+    url("/assets/bg-purple.png") no-repeat center center / cover fixed;
 }
 
 .login-card {
-  background: rgba(255, 255, 255, 0.15); 
-  backdrop-filter: blur(12px); 
-  -webkit-backdrop-filter: blur(12px); 
-  border: 1px solid rgba(255, 255, 255, 0.2); 
-  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+  max-width: 500px;
+  background: rgba(255, 255, 255, 0.1); 
+  backdrop-filter: blur(16px); 
+  -webkit-backdrop-filter: blur(16px); 
+  border: 1px solid rgba(255, 255, 255, 0.15); 
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.4);
 }
 
-.clock-display {
+.clock-font {
   font-family: "JetBrains Mono", monospace !important;
-  font-size: 5.5rem;
+  font-size: clamp(3.5rem, 10vw, 5.5rem); /* Responsive font sizing */
   line-height: 1;
+  letter-spacing: -2px;
 }
 
 .custom-google-btn {
-  width: 240px !important;
-  height: 48px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  white-space: nowrap;
+  width: 100%;
+  max-width: 260px;
+  height: 50px;
+  transition: transform 0.2s ease, opacity 0.2s ease;
 }
 
-@media (max-width: 576px) {
-  .clock-display {
-    font-size: 3.5rem;
-  }
+.custom-google-btn:active {
+  transform: scale(0.98);
+}
+
+.custom-google-btn:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+/* Error Message Animation */
+.fade-enter-active, .fade-leave-active {
+  transition: opacity 0.3s ease;
+}
+.fade-enter-from, .fade-leave-to {
+  opacity: 0;
 }
 </style>
