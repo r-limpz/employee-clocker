@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { useRouter } from 'vue-router';
-import Button from '../components/Button.vue';
-import Clock from '../components/Clock.vue';
-import DateDisplay from '../components/Date.vue'; // Renamed from 'Date' to avoid conflict with JS Date
-import { loginWithGoogle } from '../services/auth.service';
+import Button from '@/components/Button.vue';
+import Clock from '@/components/Clock.vue';
+import DateDisplay from '@/components/Date.vue'; // Renamed from 'Date' to avoid conflict with JS Date
+import { loginWithGoogle } from '@/services/auth.service';
 
 const router = useRouter();
 const errorMessage = ref<string | null | undefined>(null);
