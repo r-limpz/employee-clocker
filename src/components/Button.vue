@@ -28,7 +28,7 @@ const props = withDefaults(defineProps<Props>(), {
 /** * Computed Styling
  */
 const buttonClass = computed(() => {
-  const base = "btn btn-light border-0 d-flex align-items-center gap-3 p-3 rounded-4 ";
+  const base = "btn btn-light d-flex align-items-center gap-3 p-3 rounded-4 ";
   
   /**
    * Mapping statuses to Bootstrap's native outline classes.
