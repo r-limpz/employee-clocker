@@ -52,16 +52,16 @@ const handleLogin = async () => {
 
       <div class="d-flex flex-column align-items-center gap-3">
         <Button 
-          :onClick="handleLogin" 
-          :disabled="isLoading"
-          class="custom-google-btn"
+          @click="handleLogin" 
+          :disabled="isLoading" 
+          class="custom-google-btn justify-content-center"
         >
           <template v-if="isLoading">
-            <span class="spinner-border spinner-border-sm me-2" role="status"></span>
+            <span class="spinner-border spinner-border-sm me-2"></span>
             <span>Signing in...</span>
           </template>
           <template v-else>
-            <i class="bi bi-google me-2"></i>
+            <BIconGoogle class="me-2 text-primary" />
             <span>Sign in with Google</span>
           </template>
         </Button>
